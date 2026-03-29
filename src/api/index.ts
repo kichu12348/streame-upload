@@ -66,10 +66,6 @@ export async function updateSeries(
   return data;
 }
 
-export async function deleteSeries(id: string): Promise<void> {
-  await api.delete(`/manage/series/${id}`);
-}
-
 // ── Episodes ───────────────────────────────────────────────────────────────
 
 export async function createEpisode(

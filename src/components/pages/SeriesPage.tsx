@@ -10,12 +10,14 @@ import {
   FiInfo,
   FiList,
   FiAlertCircle,
+  FiTrash2,
 } from "react-icons/fi";
 import {
   createSeries,
   listSeries,
   createEpisode,
   listEpisodes,
+  deleteEpisode,
   uploadCover,
   API_BASE_URL,
 } from "../../api";
@@ -68,6 +70,31 @@ export function SeriesPage() {
     }
   }, []);
 
+  const fetchEpisodes = useCallback(async () => {
+    if (!selectedListSeries) {
+      setEpisodes([]);
+      return;
+    }
+    setLoadingList(true);
+    try {
+      setEpisodes(await listEpisodes(selectedListSeries));
+    } finally {
+      setLoadingList(false);
+    }
+  }, [selectedListSeries]);
+
+  const handleDeleteEpisode = async (id: string) => {
+    if (!window.confirm("Are you sure you want to delete this episode?"))
+      return;
+    try {
+      await deleteEpisode(id);
+      fetchEpisodes();
+      setAlert({ type: "success", msg: "Episode deleted successfully." });
+    } catch (e: any) {
+      setAlert({ type: "error", msg: e.message });
+    }
+  };
+
   useEffect(() => {
     fetchSeriesList();
   }, [fetchSeriesList]);
@@ -77,19 +104,8 @@ export function SeriesPage() {
   }, [tab, fetchSeriesList]);
 
   useEffect(() => {
-    if (!selectedListSeries) {
-      setEpisodes([]);
-      return;
-    }
-    (async () => {
-      setLoadingList(true);
-      try {
-        setEpisodes(await listEpisodes(selectedListSeries));
-      } finally {
-        setLoadingList(false);
-      }
-    })();
-  }, [selectedListSeries]);
+    fetchEpisodes();
+  }, [fetchEpisodes]);
 
   const resetSeries = () => {
     setTitle("");
@@ -595,12 +611,20 @@ export function SeriesPage() {
                         {s.description || "No description"}
                       </div>
                     </div>
-                    <button
-                      className="btn btn-ghost btn-sm"
-                      onClick={() => setSelectedListSeries(s.id)}
+                    <div
+                      style={{
+                        display: "flex",
+                        gap: "10px",
+                        alignItems: "center",
+                      }}
                     >
-                      <FiList /> Episodes
-                    </button>
+                      <button
+                        className="btn btn-ghost btn-sm"
+                        onClick={() => setSelectedListSeries(s.id)}
+                      >
+                        <FiList /> Episodes
+                      </button>
+                    </div>
                   </div>
                 ))
               )}
@@ -647,7 +671,29 @@ export function SeriesPage() {
                         </div>
                         <div className="media-item-meta">{ep.id}</div>
                       </div>
-                      <StatusBadge status={ep.status} />
+                      <div
+                        style={{
+                          display: "flex",
+                          gap: "10px",
+                          alignItems: "center",
+                        }}
+                      >
+                        <StatusBadge status={ep.status} />
+                        <button
+                          className="btn btn-ghost btn-sm"
+                          style={{
+                            ...(ep.status !== "ready"
+                              ? { cursor: "not-allowed", opacity: 0.5 }
+                              : {}),
+                            color: "var(--danger)",
+                          }}
+                          disabled={ep.status !== "ready"}
+                          onClick={() => handleDeleteEpisode(ep.id)}
+                          title="Delete Episode"
+                        >
+                          <FiTrash2 />
+                        </button>
+                      </div>
                     </div>
                   ))}
                 </div>

@@ -9,8 +9,15 @@ import {
   FiRefreshCw,
   FiAlertCircle,
   FiInfo,
+  FiTrash2,
 } from "react-icons/fi";
-import { API_BASE_URL, createMovie, listMovies, uploadCover } from "../../api";
+import {
+  API_BASE_URL,
+  createMovie,
+  listMovies,
+  uploadCover,
+  deleteMovie,
+} from "../../api";
 import { chunkedUpload, CHUNK_SIZE } from "../../helpers/upload";
 import type { Movie, AlertState } from "../../types";
 import { FileDropzone } from "../ui/FileDropzone";
@@ -47,6 +54,17 @@ export function MoviePage() {
       setLoadingList(false);
     }
   }, []);
+
+  const handleDeleteMovie = async (id: string) => {
+    if (!window.confirm("Are you sure you want to delete this movie?")) return;
+    try {
+      await deleteMovie(id);
+      fetchMovies();
+      setAlert({ type: "success", msg: "Movie deleted successfully." });
+    } catch (e: any) {
+      setAlert({ type: "error", msg: e.message });
+    }
+  };
 
   useEffect(() => {
     if (tab === "list") fetchMovies();
@@ -365,7 +383,29 @@ export function MoviePage() {
                     <div className="media-item-title">{m.title}</div>
                     <div className="media-item-meta">{m.id}</div>
                   </div>
-                  <StatusBadge status={m.status} />
+                  <div
+                    style={{
+                      display: "flex",
+                      gap: "10px",
+                      alignItems: "center",
+                    }}
+                  >
+                    <StatusBadge status={m.status} />
+                    <button
+                      className="btn btn-ghost btn-sm"
+                      onClick={() => handleDeleteMovie(m.id)}
+                      style={{
+                        color: "var(--danger)",
+                        ...(m.status !== "ready"
+                          ? { cursor: "not-allowed", opacity: 0.5 }
+                          : {}),
+                      }}
+                      disabled={m.status !== "ready"}
+                      title="Delete Movie"
+                    >
+                      <FiTrash2 />
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
